@@ -28,3 +28,14 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- AI calls live in `src/lib/analysis.server.ts` and are reached only through auth-protected server functions in `src/lib/analysis.functions.ts`. Why: keeps the gateway key and prompts off the browser.
+- The model only sees sources retrieved from the `regulations` table, and its output always passes through `sanitizeAnalysis`/`sanitizeSolutions` in `src/lib/analysis-core.ts` before it is stored. Why: citations that were not retrieved must never reach the user.
+- `src/lib/analysis-core.ts` stays pure (no browser, server or Supabase imports). Why: it is shared by server, UI and tests.
+- Pages read data through `queryOptions` in `src/lib/queries.ts` with the browser client under `_authenticated/` (client-only, RLS as the user). Why: one place for query keys and row mapping.
+- An analysis result is stored as a snapshot in `analyses.result` (including the sources it cited); `conflicts` rows are created from it and carry open/resolved state. Why: reports must show what the AI was given at the time.
+- Seeded regulation rows are paraphrased summaries with `verification_status = 'unverified'`; never seed a row as verified. Why: nothing in the starter library has been checked against the official text.
+- PDF reports are built in the browser by `src/lib/report-pdf.ts` with a dynamic `jspdf` import. Why: jsPDF is browser-only.
+- The app is dark-only: colors are tokens in `src/styles.css` `:root`; there is no `.dark` block.
